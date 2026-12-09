@@ -1,34 +1,32 @@
-import { AppError } from "../utils/AppError.js";
 import { COOKIE_NAME, verifyToken } from "../utils/token.js";
+import { AppError } from "../utils/AppError.js";
 import { findById } from "../models/userModel.js";
 
-export async function requireAuth(req, res, next) {
+export function protect(req, res, next) {
   const token = req.cookies?.[COOKIE_NAME];
+
   if (!token) {
-    throw new AppError("Authentication required", 401);
+    throw new AppError("Not logged in", 401);
   }
 
-  let payload;
+  let decoded;
   try {
-    payload = verifyToken(token);
+    decoded = verifyToken(token);
   } catch {
     throw new AppError("Invalid or expired token", 401);
   }
 
-  const user = await findById(payload.id);
-  if (!user) {
-    throw new AppError("User not found", 401);
-  }
-
-  req.user = user;
+  req.userId = decoded.id;
   next();
 }
 
 export function requireRole(...roles) {
-  return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
+  return async (req, res, next) => {
+    const user = await findById(req.userId);
+    if (!user || !roles.includes(user.role)) {
       throw new AppError("Forbidden: insufficient permissions", 403);
     }
+    req.user = user;
     next();
   };
 }
