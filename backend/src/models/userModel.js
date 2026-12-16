@@ -37,12 +37,84 @@ export async function findById(id) {
   return result.rows[0];
 }
 
-export async function createUser({ name, email, phone, ward, passwordHash }) {
+export async function findAllUsers({ search, role } = {}) {
+  const conditions = [];
+  const values = [];
+
+  if (typeof role === "string" && role.trim() && role !== "All") {
+    values.push(role.trim());
+    conditions.push(`role = $${values.length}`);
+  }
+
+  if (typeof search === "string" && search.trim()) {
+    values.push(`%${search.trim().toLowerCase()}%`);
+    const idx = values.length;
+    conditions.push(
+      `(LOWER(name) LIKE $${idx} OR LOWER(email) LIKE $${idx} OR LOWER(phone) LIKE $${idx})`,
+    );
+  }
+
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
   const result = await pool.query(
-    `INSERT INTO users (name, email, phone, ward, password_hash)
-     VALUES ($1, $2, $3, $4, $5)
+    `SELECT ${PUBLIC_COLUMNS} FROM users ${where} ORDER BY id`,
+    values,
+  );
+  return result.rows;
+}
+
+export async function updateRole(id, role) {
+  const result = await pool.query(
+    `UPDATE users SET role = $1 WHERE id = $2 RETURNING ${PUBLIC_COLUMNS}`,
+    [role, id],
+  );
+  return result.rows[0];
+}
+
+export async function updateUserById(id, { name, email, phone, ward, role }) {
+  const result = await pool.query(
+    `UPDATE users
+     SET name = $1,
+         email = $2,
+         phone = $3,
+         ward = $4,
+         role = $5
+     WHERE id = $6
      RETURNING ${PUBLIC_COLUMNS}`,
+    [name, email, phone, ward, role, id],
+  );
+  return result.rows[0];
+}
+
+export async function deleteUserById(id) {
+  const result = await pool.query(
+    `DELETE FROM users WHERE id = $1 RETURNING ${PUBLIC_COLUMNS}`,
+    [id],
+  );
+  return result.rows[0];
+}
+
+export async function upsertAdmin(name, email, phone, ward, passwordHash) {
+  await pool.query(
+    `INSERT INTO users (name, email, phone, ward, password_hash, role)
+     VALUES ($1, $2, $3, $4, $5, 'admin')
+     ON CONFLICT (email) DO UPDATE SET role = 'admin'`,
     [name, email, phone, ward, passwordHash],
+  );
+}
+
+export async function createUser({
+  name,
+  email,
+  phone,
+  ward,
+  passwordHash,
+  role = "resident",
+}) {
+  const result = await pool.query(
+    `INSERT INTO users (name, email, phone, ward, password_hash, role)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [name, email, phone, ward, passwordHash, role],
   );
   return result.rows[0];
 }

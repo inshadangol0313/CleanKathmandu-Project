@@ -2,7 +2,7 @@ import { COOKIE_NAME, verifyToken } from "../utils/token.js";
 import { AppError } from "../utils/AppError.js";
 import { findById } from "../models/userModel.js";
 
-export function protect(req, res, next) {
+export async function protect(req, res, next) {
   const token = req.cookies?.[COOKIE_NAME];
 
   if (!token) {
@@ -16,17 +16,21 @@ export function protect(req, res, next) {
     throw new AppError("Invalid or expired token", 401);
   }
 
-  req.userId = decoded.id;
+  const user = await findById(decoded.id);
+  if (!user) {
+    throw new AppError("User no longer exists", 401);
+  }
+
+  req.user = user;
+  req.userId = user.id;
   next();
 }
 
-export function requireRole(...roles) {
-  return async (req, res, next) => {
-    const user = await findById(req.userId);
-    if (!user || !roles.includes(user.role)) {
-      throw new AppError("Forbidden: insufficient permissions", 403);
+export function authorize(...roles) {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      throw new AppError("You do not have permission to do this", 403);
     }
-    req.user = user;
     next();
   };
 }

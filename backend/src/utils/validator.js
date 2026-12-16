@@ -1,5 +1,9 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_DIGITS_REGEX = /\d/g;
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const WASTE_TYPES = ["Organic", "Recyclable", "Mixed", "Residual"];
+const REPORT_STATUSES = ["Pending", "Under review", "Resolved"];
+const USER_ROLES = ["resident", "admin"];
 
 export function parseWard(ward) {
   if (typeof ward === "number" && Number.isInteger(ward) && ward >= 1 && ward <= 6) {
@@ -59,6 +63,77 @@ export function validateLogin(body) {
     !password
   ) {
     return "Email and password are required";
+  }
+  return null;
+}
+
+export function validateReport(body) {
+  const { ward, address, wasteType, missedDate, description } = body ?? {};
+  if (parseWard(ward) === null) {
+    return "Ward must be between 1 and 6";
+  }
+  if (typeof address !== "string" || address.trim().length < 3) {
+    return "Address or landmark must be at least 3 characters";
+  }
+  if (!WASTE_TYPES.includes(wasteType)) {
+    return "Waste type must be Organic, Recyclable, Mixed, or Residual";
+  }
+  if (typeof missedDate !== "string" || !DATE_REGEX.test(missedDate.trim())) {
+    return "Missed date must be a valid YYYY-MM-DD date";
+  }
+  if (typeof description !== "string" || description.trim().length < 5) {
+    return "Description must be at least 5 characters";
+  }
+  return null;
+}
+
+export function validateReportStatus(body) {
+  const { status, latestUpdate } = body ?? {};
+  if (!REPORT_STATUSES.includes(status)) {
+    return "Status must be Pending, Under review, or Resolved";
+  }
+  if (latestUpdate !== undefined && typeof latestUpdate !== "string") {
+    return "Latest update must be text";
+  }
+  return null;
+}
+
+export function validateAdminUpdateUser(body) {
+  const { name, email, phone, ward, role } = body ?? {};
+  if (typeof name !== "string" || name.trim().length < 2) {
+    return "Name must be at least 2 characters";
+  }
+  if (typeof email !== "string" || !EMAIL_REGEX.test(email.trim())) {
+    return "Email is not valid";
+  }
+  if (
+    typeof phone !== "string" ||
+    (phone.match(PHONE_DIGITS_REGEX)?.length ?? 0) < 7
+  ) {
+    return "Valid phone number is required";
+  }
+  if (parseWard(ward) === null) {
+    return "Ward must be between 1 and 6";
+  }
+  if (!USER_ROLES.includes(role)) {
+    return "Role must be resident or admin";
+  }
+  return null;
+}
+
+export function validateAdminCreateUser(body) {
+  const baseErr = validateAdminUpdateUser(body);
+  if (baseErr) return baseErr;
+
+  const { password } = body ?? {};
+  if (typeof password !== "string" || password.length < 8) {
+    return "Password must be at least 8 characters";
+  }
+  if (password.length > 72) {
+    return "Password must be at most 72 characters";
+  }
+  if (!/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+    return "Password must include at least one number and one symbol";
   }
   return null;
 }
