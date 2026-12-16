@@ -1,21 +1,27 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
 import KathmanduTruckArt from "../components/landing/KathmanduTruckArt";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
 import PasswordInput from "../components/ui/PasswordInput";
+import { useAuth } from "../hooks/useAuth";
 import { validateLogin } from "../utils/validators";
 
 export default function Login() {
+  const { login } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [form, setForm] = useState({
     email: "",
     password: "",
     rememberMe: true,
   });
   const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState(null);
+  const [serverError, setServerError] = useState("");
+  const [infoMessage, setInfoMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   function handleChange(e) {
@@ -31,33 +37,24 @@ export default function Login() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setStatus(null);
+    setServerError("");
+    setInfoMessage("");
     const nextErrors = validateLogin(form);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
     setSubmitting(true);
     try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(form),
+      const loggedInUser = await login({
+        email: form.email.trim(),
+        password: form.password,
+        rememberMe: form.rememberMe,
       });
-      const data = await response.json();
-      if (!response.ok) {
-        setStatus({ variant: "error", message: data.message || "Login failed" });
-        return;
-      }
-      setStatus({
-        variant: "success",
-        message: `Welcome back, ${data.user.name} (Ward ${data.user.ward ?? "Admin"})!`,
-      });
-    } catch {
-      setStatus({
-        variant: "error",
-        message: "Unable to reach the server. Please make sure the backend is running.",
-      });
+      const fallback =
+        loggedInUser?.role === "admin" ? "/admin/dashboard" : "/dashboard";
+      navigate(location.state?.from?.pathname || fallback, { replace: true });
+    } catch (err) {
+      setServerError(err.message || "Invalid email or password");
     } finally {
       setSubmitting(false);
     }
@@ -125,7 +122,13 @@ export default function Login() {
             }
           >
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-              {status && <Alert variant={status.variant}>{status.message}</Alert>}
+              {location.state?.registered && (
+                <Alert variant="success">
+                  Account created! You can log in now.
+                </Alert>
+              )}
+              {infoMessage && <Alert variant="info">{infoMessage}</Alert>}
+              <Alert variant="error">{serverError}</Alert>
 
               <Input
                 id="email"
@@ -171,10 +174,9 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() =>
-                    setStatus({
-                      variant: "info",
-                      message: "Password reset will be available via your ward support email.",
-                    })
+                    setInfoMessage(
+                      "Password reset will be available via your ward support email.",
+                    )
                   }
                   className="font-medium text-brand-600 hover:underline cursor-pointer"
                 >

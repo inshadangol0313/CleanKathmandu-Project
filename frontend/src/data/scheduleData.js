@@ -1,0 +1,76 @@
+export const WARDS = [
+  { id: 1, name: "Ward 1", area: "Naxal / Durbar Marg", routeName: "Ward 1 · Route A", truckCode: "KTM-01" },
+  { id: 2, name: "Ward 2", area: "Lazimpat", routeName: "Ward 2 · Route A", truckCode: "KTM-02" },
+  { id: 3, name: "Ward 3", area: "Maharajgunj / Bansbari", routeName: "Ward 3 · Route A", truckCode: "KTM-03" },
+  { id: 4, name: "Ward 4", area: "Baluwatar", routeName: "Ward 4 · Route", truckCode: "KTM-04" },
+  { id: 5, name: "Ward 5", area: "Handigaun", routeName: "Ward 5 · Route A", truckCode: "KTM-05" },
+  { id: 6, name: "Ward 6", area: "Boudha", routeName: "Ward 6 · Route A", truckCode: "KTM-06" },
+];
+
+export const WEEKLY_SCHEDULES = {
+  1: [
+    { day: "SUN", date: "4", waste: "No pickup", time: "—" },
+    { day: "MON", date: "5", waste: "Organic", time: "7:15 AM" },
+    { day: "TUE", date: "6", waste: "Recyclable", time: "7:15 AM" },
+    { day: "WED", date: "7", waste: "Organic", time: "7:15 AM", isToday: true },
+    { day: "THU", date: "8", waste: "Recyclable", time: "7:15 AM" },
+    { day: "FRI", date: "9", waste: "Organic", time: "7:15 AM" },
+    { day: "SAT", date: "10", waste: "Mixed", time: "7:30 AM" },
+  ],
+  2: [
+    { day: "SUN", date: "4", waste: "Organic", time: "7:00 AM" },
+    { day: "MON", date: "5", waste: "Recyclable", time: "7:00 AM" },
+    { day: "TUE", date: "6", waste: "No pickup", time: "—" },
+    { day: "WED", date: "7", waste: "Organic", time: "7:00 AM", isToday: true },
+    { day: "THU", date: "8", waste: "Mixed", time: "7:00 AM" },
+    { day: "FRI", date: "9", waste: "Organic", time: "7:00 AM" },
+    { day: "SAT", date: "10", waste: "Recyclable", time: "7:30 AM" },
+  ],
+  3: [
+    { day: "SUN", date: "4", waste: "No pickup", time: "—" },
+    { day: "MON", date: "5", waste: "Organic", time: "7:00 AM" },
+    { day: "TUE", date: "6", waste: "Recyclable", time: "7:00 AM" },
+    { day: "WED", date: "7", waste: "Organic", time: "7:00 AM", isToday: true },
+    { day: "THU", date: "8", waste: "Recyclable", time: "7:00 AM" },
+    { day: "FRI", date: "9", waste: "Organic", time: "7:00 AM" },
+    { day: "SAT", date: "10", waste: "Mixed", time: "7:00 AM" },
+  ],
+  4: [
+    { day: "SUN", date: "4", waste: "No pickup", time: "—" },
+    { day: "MON", date: "5", waste: "Organic", time: "7:35 AM" },
+    { day: "TUE", date: "6", waste: "Recyclable", time: "7:35 AM" },
+    { day: "WED", date: "7", waste: "Organic", time: "7:35 AM", isToday: true },
+    { day: "THU", date: "8", waste: "Recyclable", time: "7:35 AM" },
+    { day: "FRI", date: "9", waste: "Organic", time: "7:35 AM" },
+    { day: "SAT", date: "10", waste: "Mixed", time: "8:00 AM" },
+  ],
+  5: [
+    { day: "SUN", date: "4", waste: "Organic", time: "7:20 AM" },
+    { day: "MON", date: "5", waste: "No pickup", time: "—" },
+    { day: "TUE", date: "6", waste: "Recyclable", time: "7:20 AM" },
+    { day: "WED", date: "7", waste: "Organic", time: "7:20 AM", isToday: true },
+    { day: "THU", date: "8", waste: "Recyclable", time: "7:20 AM" },
+    { day: "FRI", date: "9", waste: "Mixed", time: "7:20 AM" },
+    { day: "SAT", date: "10", waste: "Organic", time: "7:45 AM" },
+  ],
+  6: [
+    { day: "SUN", date: "4", waste: "No pickup", time: "—" },
+    { day: "MON", date: "5", waste: "Organic", time: "6:45 AM" },
+    { day: "TUE", date: "6", waste: "Mixed", time: "6:45 AM" },
+    { day: "WED", date: "7", waste: "Organic", time: "6:45 AM", isToday: true },
+    { day: "THU", date: "8", waste: "Recyclable", time: "6:45 AM" },
+    { day: "FRI", date: "9", waste: "Organic", time: "6:45 AM" },
+    { day: "SAT", date: "10", waste: "Recyclable", time: "7:15 AM" },
+  ],
+};
+
+export const SORTING_ITEMS = [
+  { item: "banana peel", bin: "Organic bin", detail: "Banana peel goes in the organic bin. Collected on Mon, Wed and Fri." },
+  { item: "vegetable scraps", bin: "Organic bin", detail: "Kitchen vegetable scraps go in the organic bin for composting." },
+  { item: "tea leaves", bin: "Organic bin", detail: "Used tea leaves and coffee grounds go in the organic bin." },
+  { item: "plastic bottle", bin: "Recyclable bin", detail: "Rinse and flatten plastic bottles before placing in the recyclable bin." },
+  { item: "cardboard box", bin: "Recyclable bin", detail: "Dry cardboard and paper go in the recyclable bin. Collected on Tue and Thu." },
+  { item: "glass jar", bin: "Recyclable bin", detail: "Clean glass bottles and jars go in the recyclable bin." },
+  { item: "diapers", bin: "Mixed / Residual bin", detail: "Sanitary waste and diapers go in the sealed mixed/residual bin." },
+  { item: "wrappers", bin: "Mixed / Residual bin", detail: "Multi-layer snack wrappers go in the mixed waste bin on Saturday." },
+];
