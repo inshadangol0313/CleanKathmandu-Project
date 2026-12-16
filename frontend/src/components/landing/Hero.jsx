@@ -53,7 +53,7 @@ export default function Hero({ lang = "en" }) {
               <span>&rarr;</span>
               <span>{t.primaryCta}</span>
             </Button>
-            <Button as={Link} to="/login" variant="outline" size="lg">
+            <Button as={Link} to="/track" variant="outline" size="lg">
               <svg className="h-4 w-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="1" y="3" width="15" height="13" rx="2" />
                 <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />

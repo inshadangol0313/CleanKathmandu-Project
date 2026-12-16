@@ -1,3 +1,5 @@
+import { createElement } from "react";
+
 const variants = {
   primary: "bg-brand-600 text-white hover:bg-brand-700 shadow-xs",
   amber: "bg-[#FFA000] text-slate-900 hover:bg-[#E69000] shadow-xs",
@@ -12,19 +14,19 @@ const sizes = {
 };
 
 export default function Button({
-  as: Component = "button",
+  as = "button",
   variant = "primary",
   size = "md",
   className = "",
   children,
   ...props
 }) {
-  return (
-    <Component
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${className}`}
-      {...props}
-    >
-      {children}
-    </Component>
+  return createElement(
+    as,
+    {
+      className: `inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${className}`,
+      ...props,
+    },
+    children,
   );
 }

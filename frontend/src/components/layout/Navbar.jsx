@@ -1,26 +1,47 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import Container from "./Container";
+import Button from "../ui/Button";
+import { useAuth } from "../../hooks/useAuth";
 
-const navItems = {
+const guestNav = {
   en: [
-    { label: "Schedule", to: "/#features" },
-    { label: "Track Truck", to: "/#how" },
-    { label: "Report Missed", to: "/#features" },
-    { label: "My Reports", to: "/login" },
+    { label: "Schedule", to: "/schedule" },
+    { label: "Track Truck", to: "/track" },
+    { label: "Report Missed", to: "/report-missed" },
+    { label: "My Reports", to: "/my-reports" },
   ],
   ne: [
-    { label: "तालिका", to: "/#features" },
-    { label: "गाडी ट्र्याक", to: "/#how" },
-    { label: "गुनासो", to: "/#features" },
-    { label: "मेरो रिपोर्ट", to: "/login" },
+    { label: "तालिका", to: "/schedule" },
+    { label: "गाडी ट्र्याक", to: "/track" },
+    { label: "गुनासो", to: "/report-missed" },
+    { label: "मेरो रिपोर्ट", to: "/my-reports" },
   ],
 };
 
 export default function Navbar({ lang = "en", onLangChange }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  const links = navItems[lang] ?? navItems.en;
+  const navigate = useNavigate();
+  const { user, isAdmin, logout } = useAuth();
+
+  const links = user
+    ? [
+        ...(isAdmin
+          ? [
+              { label: "Admin Dashboard", to: "/admin/dashboard" },
+              { label: "Users", to: "/admin/users" },
+            ]
+          : [{ label: "Dashboard", to: "/dashboard" }]),
+        ...(guestNav[lang] ?? guestNav.en),
+      ]
+    : guestNav[lang] ?? guestNav.en;
+
+  async function handleLogout() {
+    await logout();
+    setOpen(false);
+    navigate("/");
+  }
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
@@ -41,29 +62,25 @@ export default function Navbar({ lang = "en", onLangChange }) {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex">
-          {links.map((item) =>
-            item.to.startsWith("/#") ? (
-              <a
-                key={item.label}
-                href={item.to}
-                className="text-xs font-medium text-slate-600 transition-colors hover:text-brand-600"
-              >
-                {item.label}
-              </a>
-            ) : (
-              <Link
-                key={item.label}
-                to={item.to}
-                className="text-xs font-medium text-slate-600 transition-colors hover:text-brand-600"
-              >
-                {item.label}
-              </Link>
-            ),
-          )}
+        <nav className="hidden items-center gap-5 lg:flex">
+          {links.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `text-xs font-medium transition-colors ${
+                  isActive
+                    ? "font-semibold text-brand-600"
+                    : "text-slate-600 hover:text-brand-600"
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
             <button
               type="button"
@@ -89,13 +106,24 @@ export default function Navbar({ lang = "en", onLangChange }) {
             </button>
           </div>
 
-          {pathname !== "/login" && (
-            <Link
-              to="/login"
-              className="text-xs font-semibold text-slate-800 hover:text-brand-600"
-            >
-              {lang === "ne" ? "लग इन" : "Log in"}
-            </Link>
+          {user ? (
+            <div className="flex items-center gap-2.5">
+              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
+                {user.name.split(" ")[0]} &middot; {user.role}
+              </span>
+              <Button size="sm" variant="outline" onClick={handleLogout}>
+                Log out
+              </Button>
+            </div>
+          ) : (
+            pathname !== "/login" && (
+              <Link
+                to="/login"
+                className="text-xs font-semibold text-slate-800 hover:text-brand-600"
+              >
+                {lang === "ne" ? "लग इन" : "Log in"}
+              </Link>
+            )
           )}
         </div>
 
@@ -103,26 +131,33 @@ export default function Navbar({ lang = "en", onLangChange }) {
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
-          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 md:hidden cursor-pointer"
+          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 lg:hidden cursor-pointer"
         >
           {open ? "Close" : "Menu"}
         </button>
       </Container>
 
       {open && (
-        <div className="border-t border-slate-200 bg-white md:hidden">
-          <Container className="flex flex-col gap-2 py-3">
+        <div className="border-t border-slate-200 bg-white lg:hidden">
+          <Container className="flex flex-col gap-1.5 py-3">
             {links.map((item) => (
-              <a
-                key={item.label}
-                href={item.to}
+              <NavLink
+                key={item.to}
+                to={item.to}
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className={({ isActive }) =>
+                  `rounded-lg px-3 py-2 text-sm font-medium ${
+                    isActive
+                      ? "bg-brand-50 text-brand-700"
+                      : "text-slate-700 hover:bg-slate-50"
+                  }`
+                }
               >
                 {item.label}
-              </a>
+              </NavLink>
             ))}
-            <div className="mt-1 flex items-center justify-between border-t border-slate-100 pt-3">
+
+            <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-3">
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
                 <button
                   type="button"
@@ -143,13 +178,20 @@ export default function Navbar({ lang = "en", onLangChange }) {
                   नेपाली
                 </button>
               </div>
-              <Link
-                to="/login"
-                onClick={() => setOpen(false)}
-                className="text-sm font-semibold text-brand-600"
-              >
-                {lang === "ne" ? "लग इन" : "Log in"}
-              </Link>
+
+              {user ? (
+                <Button size="sm" variant="outline" onClick={handleLogout}>
+                  Log out
+                </Button>
+              ) : (
+                <Link
+                  to="/login"
+                  onClick={() => setOpen(false)}
+                  className="text-sm font-semibold text-brand-600"
+                >
+                  {lang === "ne" ? "लग इन" : "Log in"}
+                </Link>
+              )}
             </div>
           </Container>
         </div>
