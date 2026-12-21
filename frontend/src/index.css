@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #e6f4f0;
+  --color-brand-100: #cce9e1;
+  --color-brand-500: #28967e;
+  --color-brand-600: #208e77;
+  --color-brand-700: #156153;
+  --color-brand-900: #0f473d;
+  --color-page-bg: #f4f6f9;
+  --color-amber-cta: #ffa000;
+  --color-amber-cta-hover: #e69000;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #0f172a;
+  background-color: #ffffff;
+}
