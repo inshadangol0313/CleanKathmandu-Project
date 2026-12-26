@@ -5,7 +5,7 @@ import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
 import PasswordInput from "../components/ui/PasswordInput";
-import heroImage from "../assets/hero-kathmandu.jpg";
+import loginIllustration from "../assets/login-kathmandu.png";
 import { useAuth } from "../hooks/useAuth";
 import { validateLogin } from "../utils/validators";
 
@@ -81,11 +81,11 @@ export default function Login() {
             ward and keep your neighborhood clean.
           </p>
 
-          <div className="mt-7 overflow-hidden rounded-2xl border border-white/15 shadow-md">
+          <div className="mt-7 overflow-hidden rounded-2xl border border-white/10 shadow-md">
             <img
-              src={heroImage}
-              alt="CleanKathmandu municipal truck on a Kathmandu street"
-              className="aspect-3/2 w-full object-cover"
+              src={loginIllustration}
+              alt="CleanKathmandu resident sorting bins and municipal collection truck"
+              className="h-auto w-full object-cover"
             />
           </div>
         </div>

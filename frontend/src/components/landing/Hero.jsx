@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import Container from "../layout/Container";
 import Button from "../ui/Button";
-import heroImage from "../../assets/hero-kathmandu.jpg";
+import heroImage from "../../assets/hero-kathmandu.png";
 
 const copy = {
   en: {
@@ -68,21 +68,15 @@ export default function Hero({ lang = "en" }) {
         </div>
 
         <div className="lg:col-span-6">
-          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-brand-50 shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
             <img
               src={heroImage}
               alt="CleanKathmandu waste collection truck on a traditional Kathmandu street"
-              width="1200"
-              height="800"
+              width="664"
+              height="276"
               fetchPriority="high"
-              className="aspect-3/2 w-full object-cover"
+              className="h-auto w-full object-cover"
             />
-            <div className="flex items-center justify-between border-t border-slate-200/70 bg-white px-4 py-2.5 text-xs">
-              <span className="font-semibold text-slate-700">{t.caption}</span>
-              <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-700">
-                KTM Metro
-              </span>
-            </div>
           </div>
         </div>
       </Container>
