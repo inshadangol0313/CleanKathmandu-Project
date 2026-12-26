@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Container from "../components/layout/Container";
 import Alert from "../components/ui/Alert";
+import Avatar from "../components/ui/Avatar";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import { useAuth } from "../hooks/useAuth";
@@ -35,22 +36,32 @@ export default function Dashboard() {
   return (
     <section className="bg-[#F4F6F9] py-8 sm:py-10">
       <Container className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-              Good morning, {user?.name?.split(" ")[0] || "Resident"}
-            </h1>
-            <p className="mt-1 text-xs text-slate-500">
-              {wardInfo.area}, {wardInfo.name} &middot; Role: {user?.role} &middot; Here&apos;s your pickup update.
-            </p>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3.5">
+            <Avatar user={user} size="md" />
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                Good morning, {user?.name?.split(" ")[0] || "Resident"}
+              </h1>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {wardInfo.area}, {wardInfo.name} &middot; Role: {user?.role} &middot; Member since{" "}
+                {user?.created_at
+                  ? new Date(user.created_at).toLocaleString()
+                  : "—"}
+              </p>
+            </div>
           </div>
-          <p className="text-xs font-medium text-slate-400">
-            Alert reminder: {user?.alert_minutes ?? 20} min before arrival
-          </p>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-xs font-medium text-slate-500">
+              Alert reminder: {user?.alert_minutes ?? 20} min before arrival
+            </span>
+            <Button as={Link} to="/profile" variant="outline" size="sm">
+              Edit Profile
+            </Button>
+          </div>
         </div>
 
-        {/* Top 3 cards */}
         <div className="grid gap-4 lg:grid-cols-3">
           <Card className="p-5">
             <div className="flex items-center justify-between">
@@ -104,7 +115,6 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Route Preview & Quick Actions */}
         <div className="grid gap-4 lg:grid-cols-12">
           <Card className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center lg:col-span-7">
             <div>
@@ -171,7 +181,6 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Recent Reports */}
         <Card className="p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900">Recent reports</h2>

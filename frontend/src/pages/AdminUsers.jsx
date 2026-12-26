@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Container from "../components/layout/Container";
 import Alert from "../components/ui/Alert";
+import Avatar from "../components/ui/Avatar";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import Input from "../components/ui/Input";
@@ -16,7 +17,7 @@ import {
 import { WARDS } from "../data/scheduleData";
 import { useAuth } from "../hooks/useAuth";
 import { useDebounce } from "../hooks/useDebounce";
-import { validateAdminUser } from "../utils/validators";
+import { validateAdminUser, validateAvatarFile } from "../utils/validators";
 
 const ROLE_FILTERS = ["All", "resident", "admin"];
 
@@ -34,10 +35,18 @@ function UserEditorCard({
     ward: initial?.ward ?? 4,
     role: initial?.role ?? "resident",
     password: "",
+    avatarFile: null,
   });
+  const [previewUrl, setPreviewUrl] = useState("");
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -50,11 +59,29 @@ function UserEditorCard({
     }
   }
 
+  function handleAvatarSelect(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const err = validateAvatarFile(file);
+    if (err) {
+      setErrors((prev) => ({ ...prev, avatar: err }));
+      return;
+    }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setErrors((prev) => ({ ...prev, avatar: undefined }));
+    setForm((prev) => ({ ...prev, avatarFile: file }));
+    setPreviewUrl(URL.createObjectURL(file));
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setServerError("");
+    const needsResidentAvatar =
+      form.role === "resident" && !initial?.avatar_path && !form.avatarFile;
+
     const nextErrors = validateAdminUser(form, {
       requirePassword: !isEditing,
+      requireAvatar: needsResidentAvatar,
     });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -67,6 +94,7 @@ function UserEditorCard({
         phone: form.phone.trim(),
         ward: form.ward,
         role: form.role,
+        avatarFile: form.avatarFile,
       };
       if (!isEditing) {
         payload.password = form.password;
@@ -88,8 +116,8 @@ function UserEditorCard({
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
             {isEditing
-              ? "Update account details, assigned ward, or role."
-              : "Create a resident or administrator account."}
+              ? "Update account details, assigned ward, role, or profile picture."
+              : "Profile picture is mandatory for residents and optional for administrators."}
           </p>
         </div>
         <button
@@ -103,6 +131,38 @@ function UserEditorCard({
 
       <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
         <Alert variant="error">{serverError}</Alert>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+          <div className="flex items-center gap-3">
+            <Avatar user={initial || { name: form.name }} src={previewUrl} size="md" />
+            <div>
+              <p className="text-xs font-bold text-slate-900">
+                Profile picture{" "}
+                {form.role === "resident" ? (
+                  <span className="text-red-600">* (Required for residents)</span>
+                ) : (
+                  <span className="font-normal text-slate-500">(Optional for admins)</span>
+                )}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                JPEG, PNG, or WebP &middot; Max 2 MB
+              </p>
+            </div>
+          </div>
+
+          <label className="inline-flex cursor-pointer items-center rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            {form.avatarFile ? "Change photo" : "Upload photo"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleAvatarSelect}
+              className="hidden"
+            />
+          </label>
+        </div>
+        {errors.avatar && (
+          <p className="-mt-2 text-xs font-medium text-red-600">{errors.avatar}</p>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Input
@@ -289,7 +349,7 @@ export default function AdminUsers() {
 
   return (
     <section className="bg-[#F4F6F9] py-8 sm:py-10">
-      <Container className="max-w-6xl space-y-5">
+      <Container className="space-y-5">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
@@ -329,7 +389,6 @@ export default function AdminUsers() {
           />
         )}
 
-        {/* Search & Role Filters */}
         <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <input
             type="search"
@@ -371,7 +430,7 @@ export default function AdminUsers() {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 text-[11px] uppercase text-slate-400">
-                    <th className="py-2.5 pr-4">Name</th>
+                    <th className="py-2.5 pr-4">User</th>
                     <th className="py-2.5 pr-4">Email</th>
                     <th className="py-2.5 pr-4">Phone</th>
                     <th className="py-2.5 pr-4">Ward</th>
@@ -385,13 +444,20 @@ export default function AdminUsers() {
                     const confirming = confirmDeleteId === u.id;
                     return (
                       <tr key={u.id}>
-                        <td className="py-3 pr-4 font-semibold text-slate-900">
-                          {u.name}
-                          {isSelf && (
-                            <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] text-brand-700">
-                              You
-                            </span>
-                          )}
+                        <td className="py-3 pr-4">
+                          <div className="flex items-center gap-2.5">
+                            <Avatar user={u} size="sm" />
+                            <div>
+                              <span className="font-semibold text-slate-900">
+                                {u.name}
+                              </span>
+                              {isSelf && (
+                                <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] text-brand-700">
+                                  You
+                                </span>
+                              )}
+                            </div>
+                          </div>
                         </td>
                         <td className="py-3 pr-4 text-slate-600">{u.email}</td>
                         <td className="py-3 pr-4 text-slate-500">{u.phone}</td>

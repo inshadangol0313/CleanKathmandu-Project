@@ -1,7 +1,20 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Container from "../components/layout/Container";
+import ScheduleCard from "../components/schedules/ScheduleCard";
+import ScheduleForm from "../components/schedules/ScheduleForm";
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
+import {
+  createSchedule,
+  deleteSchedule,
+  getSchedules,
+  subscribeSchedule,
+  unsubscribeSchedule,
+  updateSchedule,
+} from "../api/schedules";
 import { useAuth } from "../hooks/useAuth";
+import { useDebounce } from "../hooks/useDebounce";
 import { SORTING_ITEMS, WARDS, WEEKLY_SCHEDULES } from "../data/scheduleData";
 
 const wastePillColor = {
@@ -12,20 +25,127 @@ const wastePillColor = {
 };
 
 export default function Schedule() {
-  const { user } = useAuth();
-  const [selectedWard, setSelectedWard] = useState(user?.ward ?? 3);
-  const [query, setQuery] = useState("banana peel");
+  const { user, isAdmin } = useAuth();
+  const [selectedWard, setSelectedWard] = useState(user?.ward ?? 4);
+  const [tab, setTab] = useState("all");
+  const [search, setSearch] = useState("");
+  const [routes, setRoutes] = useState([]);
+  const [loadingRoutes, setLoadingRoutes] = useState(true);
+  const [editing, setEditing] = useState(null);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [sortingQuery, setSortingQuery] = useState("banana peel");
 
-  const week = WEEKLY_SCHEDULES[selectedWard] ?? WEEKLY_SCHEDULES[3];
-  const normalized = query.trim().toLowerCase();
-  const matches = normalized
+  const debouncedSearch = useDebounce(search);
+
+  useEffect(() => {
+    let ignore = false;
+    getSchedules({ search: debouncedSearch.trim() })
+      .then((data) => {
+        if (ignore) return;
+        setRoutes(data);
+        setError("");
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoadingRoutes(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [debouncedSearch]);
+
+  async function handleCreate(form) {
+    const created = await createSchedule(form);
+    setRoutes((prev) => [...prev, created]);
+    setEditing(null);
+    setNotice(`Added schedule for Ward ${created.ward} (${created.route_name}).`);
+    setError("");
+  }
+
+  async function handleUpdate(form) {
+    const updated = await updateSchedule(editing.id, form);
+    setRoutes((prev) =>
+      prev.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)),
+    );
+    setEditing(null);
+    setNotice(`Updated schedule for ${updated.route_name}.`);
+    setError("");
+  }
+
+  async function handleDelete(schedule) {
+    setNotice("");
+    setError("");
+    try {
+      await deleteSchedule(schedule.id);
+      setRoutes((prev) => prev.filter((r) => r.id !== schedule.id));
+      setNotice(`Deleted ${schedule.route_name}.`);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleSubscribe(schedule) {
+    setNotice("");
+    setError("");
+    try {
+      await subscribeSchedule(schedule.id);
+      setRoutes((prev) =>
+        prev.map((r) =>
+          r.id === schedule.id
+            ? {
+                ...r,
+                subscribed: true,
+                subscriber_count: (r.subscriber_count ?? 0) + 1,
+              }
+            : r,
+        ),
+      );
+      setNotice(`20-minute pickup alert enabled for ${schedule.route_name}.`);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleUnsubscribe(schedule) {
+    setNotice("");
+    setError("");
+    try {
+      await unsubscribeSchedule(schedule.id);
+      setRoutes((prev) =>
+        prev.map((r) =>
+          r.id === schedule.id
+            ? {
+                ...r,
+                subscribed: false,
+                subscriber_count: Math.max(0, (r.subscriber_count ?? 1) - 1),
+              }
+            : r,
+        ),
+      );
+      setNotice(`Unsubscribed from ${schedule.route_name}.`);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  const week = WEEKLY_SCHEDULES[selectedWard] ?? WEEKLY_SCHEDULES[4];
+  const normalizedSorting = sortingQuery.trim().toLowerCase();
+  const sortingMatches = normalizedSorting
     ? SORTING_ITEMS.filter(
         (s) =>
-          s.item.includes(normalized) ||
-          s.bin.toLowerCase().includes(normalized) ||
-          s.detail.toLowerCase().includes(normalized),
+          s.item.includes(normalizedSorting) ||
+          s.bin.toLowerCase().includes(normalizedSorting) ||
+          s.detail.toLowerCase().includes(normalizedSorting),
       )
     : SORTING_ITEMS.slice(0, 3);
+
+  const subscribedCount = routes.filter((r) => r.subscribed).length;
+  const visibleRoutes =
+    tab === "mine" ? routes.filter((r) => r.subscribed) : routes;
+  const isEditingExisting = Boolean(editing?.id);
 
   return (
     <section className="bg-[#F4F6F9] py-8 sm:py-10">
@@ -36,16 +156,25 @@ export default function Schedule() {
               Weekly pickup schedule
             </h1>
             <p className="mt-1 text-xs text-slate-500">
-              Choose your ward to see when each waste type is collected.
+              View collection days for your ward, enable route alerts, and download ward sorting PDFs.
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <label htmlFor="schedule-ward" className="text-xs font-semibold text-slate-600">
-              Your ward
-            </label>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {isAdmin && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setNotice("");
+                  setError("");
+                  setEditing({});
+                }}
+              >
+                + Add pickup schedule
+              </Button>
+            )}
             <select
-              id="schedule-ward"
+              aria-label="Your ward"
               value={selectedWard}
               onChange={(e) => setSelectedWard(Number(e.target.value))}
               className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 focus:border-brand-600 focus:outline-none"
@@ -59,7 +188,7 @@ export default function Schedule() {
           </div>
         </div>
 
-        {/* 7-Day Schedule */}
+        {/* 7-Day Schedule Calendar */}
         <Card className="p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -113,26 +242,132 @@ export default function Schedule() {
           </div>
         </Card>
 
+        {/* Ward Pickup Routes CRUD Section */}
+        <div className="space-y-4">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                Ward pickup routes &amp; alerts
+              </h2>
+              <p className="text-xs text-slate-500">
+                {isAdmin
+                  ? "Create, edit, delete routes, upload PDF guidelines, and view resident subscribers."
+                  : "Subscribe to routes in your ward to receive 20-minute arrival alerts and download route PDFs."}
+              </p>
+            </div>
+
+            {user?.role === "resident" && (
+              <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setTab("all")}
+                  className={`rounded-lg px-3 py-1.5 font-semibold cursor-pointer ${
+                    tab === "all"
+                      ? "bg-brand-600 text-white"
+                      : "text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  All routes ({routes.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab("mine")}
+                  className={`rounded-lg px-3 py-1.5 font-semibold cursor-pointer ${
+                    tab === "mine"
+                      ? "bg-brand-600 text-white"
+                      : "text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  My alert routes ({subscribedCount})
+                </button>
+              </div>
+            )}
+          </div>
+
+          <Alert variant="success">{notice}</Alert>
+          <Alert variant="error">{error}</Alert>
+
+          {isAdmin && editing && (
+            <ScheduleForm
+              key={editing.id ?? "new"}
+              initial={isEditingExisting ? editing : null}
+              title={
+                isEditingExisting
+                  ? `Edit ${editing.route_name}`
+                  : "Add pickup schedule"
+              }
+              submitLabel={isEditingExisting ? "Save changes" : "Add schedule"}
+              onSubmit={isEditingExisting ? handleUpdate : handleCreate}
+              onCancel={() => setEditing(null)}
+            />
+          )}
+
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5">
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search routes by ward name, day, or truck code..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none sm:max-w-sm"
+            />
+          </div>
+
+          {loadingRoutes ? (
+            <p className="text-xs text-slate-500">Loading pickup routes...</p>
+          ) : visibleRoutes.length === 0 ? (
+            <Card className="p-6 text-center text-xs text-slate-500">
+              No pickup routes found.
+            </Card>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {visibleRoutes.map((schedule) => (
+                <ScheduleCard
+                  key={schedule.id}
+                  schedule={schedule}
+                  user={user}
+                  onSubscribe={handleSubscribe}
+                  onUnsubscribe={handleUnsubscribe}
+                  onEdit={(s) => {
+                    setNotice("");
+                    setError("");
+                    setEditing(s);
+                  }}
+                  onDelete={handleDelete}
+                  onUpdated={(updated) => {
+                    setRoutes((prev) =>
+                      prev.map((r) =>
+                        r.id === updated.id ? { ...r, ...updated } : r,
+                      ),
+                    );
+                    setNotice(`Updated guideline PDF for ${updated.route_name}.`);
+                  }}
+                  onError={(msg) => setError(msg)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Waste sorting guide */}
         <Card className="p-5 sm:p-6">
           <h2 className="text-base font-bold text-slate-900">Waste sorting guide</h2>
           <div className="mt-3">
             <input
               type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              value={sortingQuery}
+              onChange={(e) => setSortingQuery(e.target.value)}
               placeholder="Search an item (e.g. banana peel, plastic bottle, cardboard)..."
               className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/15"
             />
           </div>
 
           <div className="mt-4 space-y-2.5">
-            {matches.length === 0 ? (
+            {sortingMatches.length === 0 ? (
               <p className="text-xs text-slate-500">
                 No matching items found. Try &ldquo;banana peel&rdquo;, &ldquo;plastic bottle&rdquo;, or &ldquo;diapers&rdquo;.
               </p>
             ) : (
-              matches.map((item) => (
+              sortingMatches.map((item) => (
                 <div
                   key={item.item}
                   className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200/70 bg-slate-50 px-4 py-3 text-xs"

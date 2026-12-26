@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
-import KathmanduTruckArt from "../components/landing/KathmanduTruckArt";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
 import PasswordInput from "../components/ui/PasswordInput";
+import heroImage from "../assets/hero-kathmandu.jpg";
 import { useAuth } from "../hooks/useAuth";
 import { validateLogin } from "../utils/validators";
 
@@ -62,8 +62,7 @@ export default function Login() {
 
   return (
     <section className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-12">
-      {/* Left Hero Panel (#156153) */}
-      <div className="flex flex-col justify-between bg-brand-700 px-6 py-10 text-white sm:px-12 lg:col-span-6 lg:py-12">
+      <div className="flex flex-col justify-between bg-brand-700 px-6 py-10 text-white sm:px-12 lg:col-span-6 lg:py-12 xl:px-16">
         <div>
           <div className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-wider text-brand-100 uppercase">
             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -82,8 +81,12 @@ export default function Login() {
             ward and keep your neighborhood clean.
           </p>
 
-          <div className="mt-7">
-            <KathmanduTruckArt variant="login" />
+          <div className="mt-7 overflow-hidden rounded-2xl border border-white/15 shadow-md">
+            <img
+              src={heroImage}
+              alt="CleanKathmandu municipal truck on a Kathmandu street"
+              className="aspect-3/2 w-full object-cover"
+            />
           </div>
         </div>
 
@@ -106,7 +109,6 @@ export default function Login() {
         </div>
       </div>
 
-      {/* Right Login Card Panel (#F4F6F9) */}
       <div className="flex flex-col items-center justify-center bg-[#F4F6F9] px-4 py-10 sm:px-8 lg:col-span-6">
         <div className="w-full max-w-md">
           <AuthCard

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import Container from "../layout/Container";
 import Button from "../ui/Button";
-import KathmanduTruckArt from "./KathmanduTruckArt";
+import heroImage from "../../assets/hero-kathmandu.jpg";
 
 const copy = {
   en: {
@@ -12,6 +12,7 @@ const copy = {
       "Know your pickup schedule, track your truck and get a heads-up before it arrives. Cleaner streets begin at your doorstep.",
     primaryCta: "Get Started",
     secondaryCta: "Track Truck",
+    caption: "Wards 1–6 · Live routes & 20-minute arrival alerts",
   },
   ne: {
     eyebrow: "काठमाडौं बासिन्दाका लागि",
@@ -21,6 +22,7 @@ const copy = {
       "आफ्नो वडाको तालिका जान्नुहोस्, गाडी ट्र्याक गर्नुहोस् र गाडी आइपुग्नुअघि नै सूचना पाउनुहोस्। सफा शहर तपाईंको घरदैलोबाट सुरु हुन्छ।",
     primaryCta: "सुरु गर्नुहोस्",
     secondaryCta: "गाडी ट्र्याक गर्नुहोस्",
+    caption: "वडा १–६ · प्रत्यक्ष रुट र २०-मिनेटअघिको सूचना",
   },
 };
 
@@ -29,7 +31,7 @@ export default function Hero({ lang = "en" }) {
 
   return (
     <section className="bg-white py-12 sm:py-16 lg:py-20">
-      <Container className="grid items-center gap-10 lg:grid-cols-12">
+      <Container className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-6">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-brand-600 uppercase">
             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
@@ -39,12 +41,12 @@ export default function Hero({ lang = "en" }) {
             <span>{t.eyebrow}</span>
           </div>
 
-          <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl leading-[1.12]">
+          <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl xl:text-6xl leading-[1.1]">
             {t.titleStart}{" "}
             <span className="text-brand-600">{t.titleHighlight}</span>
           </h1>
 
-          <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-500">
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-500">
             {t.subtitle}
           </p>
 
@@ -66,7 +68,22 @@ export default function Hero({ lang = "en" }) {
         </div>
 
         <div className="lg:col-span-6">
-          <KathmanduTruckArt variant="hero" />
+          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-brand-50 shadow-sm">
+            <img
+              src={heroImage}
+              alt="CleanKathmandu waste collection truck on a traditional Kathmandu street"
+              width="1200"
+              height="800"
+              fetchPriority="high"
+              className="aspect-3/2 w-full object-cover"
+            />
+            <div className="flex items-center justify-between border-t border-slate-200/70 bg-white px-4 py-2.5 text-xs">
+              <span className="font-semibold text-slate-700">{t.caption}</span>
+              <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-700">
+                KTM Metro
+              </span>
+            </div>
+          </div>
         </div>
       </Container>
     </section>

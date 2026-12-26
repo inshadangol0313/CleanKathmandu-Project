@@ -1,5 +1,6 @@
 import Card from "../ui/Card";
 import Button from "../ui/Button";
+import { uploadUrl } from "../../utils/urls";
 
 const statusBadge = {
   Pending: "bg-amber-50 text-amber-700 border-amber-200",
@@ -17,19 +18,20 @@ export default function ReportCard({
   onDelete,
 }) {
   const activeStep = steps.indexOf(report.status);
+  const photoSrc = uploadUrl(report.photo_preview);
 
   return (
     <Card className="p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3.5">
-          {report.photo_preview ? (
+          {photoSrc ? (
             <img
-              src={report.photo_preview}
+              src={photoSrc}
               alt={report.photo_name || "Report attachment"}
-              className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 object-cover"
+              className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 object-cover"
             />
           ) : (
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <rect x="3" y="3" width="18" height="18" rx="2" />
                 <circle cx="8.5" cy="8.5" r="1.5" />
@@ -59,7 +61,6 @@ export default function ReportCard({
         </div>
 
         <div className="flex flex-col items-start gap-3 sm:items-end">
-          {/* Status timeline */}
           <div className="flex items-center gap-1.5">
             {steps.map((step, index) => {
               const reached = index <= activeStep;

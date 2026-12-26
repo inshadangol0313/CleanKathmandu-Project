@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import Container from "./Container";
+import Avatar from "../ui/Avatar";
 import Button from "../ui/Button";
 import { useAuth } from "../../hooks/useAuth";
 
@@ -108,22 +109,36 @@ export default function Navbar({ lang = "en", onLangChange }) {
 
           {user ? (
             <div className="flex items-center gap-2.5">
-              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
-                {user.name.split(" ")[0]} &middot; {user.role}
-              </span>
+              <Link
+                to="/profile"
+                className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50/80 py-1 pl-1 pr-3 text-xs font-semibold text-slate-800 transition-colors hover:border-brand-600 hover:bg-brand-50/40"
+              >
+                <Avatar user={user} size="sm" />
+                <span>{user.name.split(" ")[0]}</span>
+                <span className="text-[10px] font-medium text-brand-700">
+                  &middot; {user.role}
+                </span>
+              </Link>
               <Button size="sm" variant="outline" onClick={handleLogout}>
                 Log out
               </Button>
             </div>
           ) : (
-            pathname !== "/login" && (
-              <Link
-                to="/login"
-                className="text-xs font-semibold text-slate-800 hover:text-brand-600"
-              >
-                {lang === "ne" ? "लग इन" : "Log in"}
-              </Link>
-            )
+            <div className="flex items-center gap-2">
+              {pathname !== "/login" && (
+                <Link
+                  to="/login"
+                  className="px-2 text-xs font-semibold text-slate-800 hover:text-brand-600"
+                >
+                  {lang === "ne" ? "लग इन" : "Log in"}
+                </Link>
+              )}
+              {pathname !== "/register" && (
+                <Button as={Link} to="/register" size="sm">
+                  {lang === "ne" ? "खाता खोल्नुहोस्" : "Get started"}
+                </Button>
+              )}
+            </div>
           )}
         </div>
 
@@ -156,6 +171,23 @@ export default function Navbar({ lang = "en", onLangChange }) {
                 {item.label}
               </NavLink>
             ))}
+
+            {user && (
+              <NavLink
+                to="/profile"
+                onClick={() => setOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
+                    isActive
+                      ? "bg-brand-50 text-brand-700"
+                      : "text-slate-700 hover:bg-slate-50"
+                  }`
+                }
+              >
+                <Avatar user={user} size="sm" />
+                <span>Profile &amp; Photo</span>
+              </NavLink>
+            )}
 
             <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-3">
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">

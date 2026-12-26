@@ -1,0 +1,386 @@
+{
+  "info": {
+    "name": "CleanKathmandu Sprint 5 Complete API",
+    "_postman_id": "a6e5fcb9-clean-ktm-sprint5",
+    "description": "Complete Postman test collection for CleanKathmandu (Auth, Mandatory Resident Profile Picture, File Uploads, Missed Pickup Reports CRUD, Ward Pickup Schedules CRUD & Subscriptions, and Admin Users CRUD + RBAC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "residentEmail", "value": "resident.demo@cleankathmandu.np" },
+    { "key": "residentPassword", "value": "Resident@123" },
+    { "key": "adminEmail", "value": "admin@cleankathmandu.np" },
+    { "key": "adminPassword", "value": "Admin@1234" },
+    { "key": "reportId", "value": "1" },
+    { "key": "scheduleId", "value": "1" },
+    { "key": "userId", "value": "2" }
+  ],
+  "item": [
+    {
+      "name": "1. System & Wards",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        },
+        {
+          "name": "About API",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/about"
+          }
+        },
+        {
+          "name": "List Kathmandu Wards (1-6)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/wards"
+          }
+        },
+        {
+          "name": "Get Ward by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/wards/4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication & Profile",
+      "item": [
+        {
+          "name": "Register Resident (Fail without Avatar - 400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Ryu Tamang", "type": "text" },
+                { "key": "email", "value": "{{residentEmail}}", "type": "text" },
+                { "key": "phone", "value": "+977 9841234567", "type": "text" },
+                { "key": "ward", "value": "4", "type": "text" },
+                { "key": "password", "value": "{{residentPassword}}", "type": "text" },
+                { "key": "confirmPassword", "value": "{{residentPassword}}", "type": "text" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register Resident (Multipart with Mandatory Avatar - 201)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Ryu Tamang", "type": "text" },
+                { "key": "email", "value": "{{residentEmail}}", "type": "text" },
+                { "key": "phone", "value": "+977 9841234567", "type": "text" },
+                { "key": "ward", "value": "4", "type": "text" },
+                { "key": "password", "value": "{{residentPassword}}", "type": "text" },
+                { "key": "confirmPassword", "value": "{{residentPassword}}", "type": "text" },
+                { "key": "avatar", "type": "file", "src": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login Resident",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{residentEmail}}\",\n  \"password\": \"{{residentPassword}}\",\n  \"rememberMe\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current User (/me)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Update Profile & Alert Preferences",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ryu Tamang\",\n  \"phone\": \"+977 9841234567\",\n  \"ward\": 4,\n  \"alertMinutes\": 20,\n  \"language\": \"en\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Avatar (Multipart Image)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/profile/avatar",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "avatar", "type": "file", "src": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Avatar (Blocked 400 for Resident, Allowed 200 for Admin)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/profile/avatar"
+          }
+        },
+        {
+          "name": "Login Admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\",\n  \"rememberMe\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Missed Pickup Reports CRUD (User + Admin)",
+      "item": [
+        {
+          "name": "Create Report (Multipart with Optional Photo)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "ward", "value": "4", "type": "text" },
+                { "key": "address", "value": "Near Nepal Rastra Bank, Baluwatar", "type": "text" },
+                { "key": "wasteType", "value": "Organic", "type": "text" },
+                { "key": "missedDate", "value": "2026-12-26", "type": "text" },
+                { "key": "description", "value": "Morning organic collection skipped our lane.", "type": "text" },
+                { "key": "photo", "type": "file", "src": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Reports (Own for Resident / All for Admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/reports"
+          }
+        },
+        {
+          "name": "Get Report By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/reports/{{reportId}}"
+          }
+        },
+        {
+          "name": "Update Pending Report Details",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/reports/{{reportId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ward\": 4,\n  \"address\": \"Near Baluwatar Gate, Ward 4\",\n  \"wasteType\": \"Organic\",\n  \"missedDate\": \"2026-12-26\",\n  \"description\": \"Updated note: bags are waiting outside gate 2.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Report Stats (Admin Only - RBAC)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/reports/stats"
+          }
+        },
+        {
+          "name": "Update Report Status (Admin Only - RBAC)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/reports/{{reportId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Under review\",\n  \"latestUpdate\": \"Ward team dispatched to Baluwatar.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Report",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/reports/{{reportId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Ward Pickup Schedules CRUD & PDF Guidelines",
+      "item": [
+        {
+          "name": "List Schedules",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/schedules"
+          }
+        },
+        {
+          "name": "Create Schedule (Admin Only)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/schedules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ward\": 4,\n  \"routeName\": \"Baluwatar · Route B\",\n  \"dayOfWeek\": \"Friday\",\n  \"wasteType\": \"Organic\",\n  \"pickupTime\": \"7:45 AM\",\n  \"truckCode\": \"KTM-04\",\n  \"noticeText\": \"Keep food scraps in green bin.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Schedule (Admin Only)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/schedules/{{scheduleId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ward\": 4,\n  \"routeName\": \"Baluwatar · Route B Updated\",\n  \"dayOfWeek\": \"Friday\",\n  \"wasteType\": \"Organic\",\n  \"pickupTime\": \"8:00 AM\",\n  \"truckCode\": \"KTM-04\",\n  \"noticeText\": \"Updated morning pickup window.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Upload Guideline PDF (Admin Only - Multipart)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/schedules/{{scheduleId}}/guideline",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Download Guideline PDF (Admin or Subscribed Resident)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/schedules/{{scheduleId}}/guideline"
+          }
+        },
+        {
+          "name": "Delete Guideline PDF (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/schedules/{{scheduleId}}/guideline"
+          }
+        },
+        {
+          "name": "Subscribe to Pickup Alert (Resident Only)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/schedules/{{scheduleId}}/subscribe"
+          }
+        },
+        {
+          "name": "List Route Subscribers (Admin Only)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/schedules/{{scheduleId}}/subscribers"
+          }
+        },
+        {
+          "name": "Unsubscribe from Pickup Alert (Resident Only)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/schedules/{{scheduleId}}/subscribe"
+          }
+        },
+        {
+          "name": "Delete Schedule (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/schedules/{{scheduleId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Admin User Management CRUD (RBAC)",
+      "item": [
+        {
+          "name": "List Users (Admin Only)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "Create Admin User (Avatar Optional)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ward Supervisor\",\n  \"email\": \"supervisor@cleankathmandu.np\",\n  \"phone\": \"+977 9801112233\",\n  \"ward\": 2,\n  \"role\": \"admin\",\n  \"password\": \"Admin@1234\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update User Details (Admin Only)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/users/{{userId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated User\",\n  \"email\": \"supervisor@cleankathmandu.np\",\n  \"phone\": \"+977 9801112233\",\n  \"ward\": 3,\n  \"role\": \"admin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update User Role Only (Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/users/{{userId}}/role",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"admin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete User (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/users/{{userId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

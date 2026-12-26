@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { AppError } from "../utils/AppError.js";
+import { removeUpload } from "../utils/files.js";
 import {
   parseWard,
   validateAdminCreateUser,
@@ -32,61 +33,96 @@ export async function getUsers(req, res) {
 }
 
 export async function createUserByAdmin(req, res) {
-  const error = validateAdminCreateUser(req.body);
-  if (error) {
-    throw new AppError(error, 400);
+  const avatarPath = req.file ? `avatars/${req.file.filename}` : null;
+
+  try {
+    const error = validateAdminCreateUser(req.body);
+    if (error) {
+      throw new AppError(error, 400);
+    }
+
+    if (req.body.role === "resident" && !avatarPath) {
+      throw new AppError("Profile picture is mandatory for residents", 400);
+    }
+
+    const email = req.body.email.trim().toLowerCase();
+    const existing = await findByEmail(email);
+    if (existing) {
+      throw new AppError("Email already registered", 409);
+    }
+
+    const passwordHash = await bcrypt.hash(req.body.password, 10);
+    const created = await createUser({
+      name: req.body.name.trim(),
+      email,
+      phone: req.body.phone.trim(),
+      ward: parseWard(req.body.ward),
+      role: req.body.role,
+      passwordHash,
+      avatarPath,
+    });
+
+    res.status(201).json(created);
+  } catch (err) {
+    if (avatarPath) {
+      await removeUpload(avatarPath);
+    }
+    throw err;
   }
-
-  const email = req.body.email.trim().toLowerCase();
-  const existing = await findByEmail(email);
-  if (existing) {
-    throw new AppError("Email already registered", 409);
-  }
-
-  const passwordHash = await bcrypt.hash(req.body.password, 10);
-  const created = await createUser({
-    name: req.body.name.trim(),
-    email,
-    phone: req.body.phone.trim(),
-    ward: parseWard(req.body.ward),
-    role: req.body.role,
-    passwordHash,
-  });
-
-  res.status(201).json(created);
 }
 
 export async function updateUser(req, res) {
-  const id = parseId(req.params.id);
-  const error = validateAdminUpdateUser(req.body);
-  if (error) {
-    throw new AppError(error, 400);
+  const avatarPath = req.file ? `avatars/${req.file.filename}` : null;
+
+  try {
+    const id = parseId(req.params.id);
+    const error = validateAdminUpdateUser(req.body);
+    if (error) {
+      throw new AppError(error, 400);
+    }
+
+    const target = await findById(id);
+    if (!target) {
+      throw new AppError("User not found", 404);
+    }
+
+    if (id === req.user.id && req.body.role !== "admin") {
+      throw new AppError("You cannot demote your own admin account", 400);
+    }
+
+    if (req.body.role === "resident" && !target.avatar_path && !avatarPath) {
+      throw new AppError(
+        "Residents must have a profile picture before switching to resident role",
+        400,
+      );
+    }
+
+    const email = req.body.email.trim().toLowerCase();
+    const existingEmail = await findByEmail(email);
+    if (existingEmail && existingEmail.id !== id) {
+      throw new AppError("Another account already uses this email", 409);
+    }
+
+    const updated = await updateUserById(id, {
+      name: req.body.name.trim(),
+      email,
+      phone: req.body.phone.trim(),
+      ward: parseWard(req.body.ward),
+      role: req.body.role,
+      avatarPath,
+    });
+
+    if (avatarPath && target.avatar_path && target.avatar_path !== avatarPath) {
+      await removeUpload(target.avatar_path);
+    }
+
+    res.json(updated);
+  } catch (err) {
+    if (avatarPath) {
+      await removeUpload(avatarPath);
+    }
+    throw err;
   }
-
-  const target = await findById(id);
-  if (!target) {
-    throw new AppError("User not found", 404);
-  }
-
-  if (id === req.user.id && req.body.role !== "admin") {
-    throw new AppError("You cannot demote your own admin account", 400);
-  }
-
-  const email = req.body.email.trim().toLowerCase();
-  const existingEmail = await findByEmail(email);
-  if (existingEmail && existingEmail.id !== id) {
-    throw new AppError("Another account already uses this email", 409);
-  }
-
-  const updated = await updateUserById(id, {
-    name: req.body.name.trim(),
-    email,
-    phone: req.body.phone.trim(),
-    ward: parseWard(req.body.ward),
-    role: req.body.role,
-  });
-
-  res.json(updated);
 }
 
 export async function updateUserRole(req, res) {
@@ -120,6 +156,10 @@ export async function deleteUser(req, res) {
   const deleted = await deleteUserById(id);
   if (!deleted) {
     throw new AppError("User not found", 404);
+  }
+
+  if (deleted.avatar_path) {
+    await removeUpload(deleted.avatar_path);
   }
 
   res.json({ message: "User deleted", user: deleted });
