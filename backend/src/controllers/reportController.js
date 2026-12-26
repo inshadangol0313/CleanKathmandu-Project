@@ -1,4 +1,5 @@
 import { AppError } from "../utils/AppError.js";
+import { removeUpload } from "../utils/files.js";
 import {
   parseWard,
   validateReport,
@@ -44,78 +45,115 @@ export async function getReportById(req, res) {
 }
 
 export async function createReport(req, res) {
-  const error = validateReport(req.body);
-  if (error) {
-    throw new AppError(error, 400);
+  const uploadedRelative = req.file ? `reports/${req.file.filename}` : null;
+
+  try {
+    const error = validateReport(req.body);
+    if (error) {
+      throw new AppError(error, 400);
+    }
+
+    const ward = parseWard(req.body.ward);
+    const report = await Report.create({
+      residentId: req.user.id,
+      reporterName: req.user.name,
+      ward,
+      address: req.body.address.trim(),
+      wasteType: req.body.wasteType,
+      missedDate: req.body.missedDate.trim(),
+      description: req.body.description.trim(),
+      photoName: req.file
+        ? req.file.originalname
+        : typeof req.body.photoName === "string"
+          ? req.body.photoName.trim()
+          : null,
+      photoPreview: uploadedRelative
+        ? `/uploads/${uploadedRelative}`
+        : typeof req.body.photoPreview === "string"
+          ? req.body.photoPreview
+          : null,
+    });
+
+    res.status(201).json(report);
+  } catch (err) {
+    if (uploadedRelative) {
+      await removeUpload(uploadedRelative);
+    }
+    throw err;
   }
-
-  const ward = parseWard(req.body.ward);
-  const report = await Report.create({
-    residentId: req.user.id,
-    reporterName: req.user.name,
-    ward,
-    address: req.body.address.trim(),
-    wasteType: req.body.wasteType,
-    missedDate: req.body.missedDate.trim(),
-    description: req.body.description.trim(),
-    photoName:
-      typeof req.body.photoName === "string" ? req.body.photoName.trim() : null,
-    photoPreview:
-      typeof req.body.photoPreview === "string" ? req.body.photoPreview : null,
-  });
-
-  res.status(201).json(report);
 }
 
 export async function updateReport(req, res) {
-  const id = parseId(req.params.id);
-  const existing = await Report.findById(id);
-  if (!existing) {
-    throw new AppError("Report not found", 404);
-  }
+  const uploadedRelative = req.file ? `reports/${req.file.filename}` : null;
 
-  const isAdmin = req.user.role === "admin";
-  if (!isAdmin && existing.resident_id !== req.user.id) {
-    throw new AppError("You do not have permission to edit this report", 403);
-  }
-  if (!isAdmin && existing.status !== "Pending") {
-    throw new AppError("Only pending reports can be edited by residents", 403);
-  }
-  if (!isAdmin && req.body?.status !== undefined) {
-    throw new AppError("Only administrators can change report status", 403);
-  }
-
-  const error = validateReport(req.body);
-  if (error) {
-    throw new AppError(error, 400);
-  }
-
-  let updated = await Report.updateDetails(id, {
-    ward: parseWard(req.body.ward),
-    address: req.body.address.trim(),
-    wasteType: req.body.wasteType,
-    missedDate: req.body.missedDate.trim(),
-    description: req.body.description.trim(),
-    photoName:
-      typeof req.body.photoName === "string" ? req.body.photoName.trim() : null,
-    photoPreview:
-      typeof req.body.photoPreview === "string" ? req.body.photoPreview : null,
-  });
-
-  if (isAdmin && req.body.status !== undefined) {
-    const statusErr = validateReportStatus(req.body);
-    if (statusErr) {
-      throw new AppError(statusErr, 400);
+  try {
+    const id = parseId(req.params.id);
+    const existing = await Report.findById(id);
+    if (!existing) {
+      throw new AppError("Report not found", 404);
     }
-    updated = await Report.updateStatus(id, {
-      status: req.body.status,
-      latestUpdate:
-        req.body.latestUpdate?.trim() ||
-        `Status updated to ${req.body.status} by ${req.user.name}.`,
-    });
-  }
 
-  res.json(updated);
+    const isAdmin = req.user.role === "admin";
+    if (!isAdmin && existing.resident_id !== req.user.id) {
+      throw new AppError("You do not have permission to edit this report", 403);
+    }
+    if (!isAdmin && existing.status !== "Pending") {
+      throw new AppError("Only pending reports can be edited by residents", 403);
+    }
+    if (!isAdmin && req.body?.status !== undefined) {
+      throw new AppError("Only administrators can change report status", 403);
+    }
+
+    const error = validateReport(req.body);
+    if (error) {
+      throw new AppError(error, 400);
+    }
+
+    let updated = await Report.updateDetails(id, {
+      ward: parseWard(req.body.ward),
+      address: req.body.address.trim(),
+      wasteType: req.body.wasteType,
+      missedDate: req.body.missedDate.trim(),
+      description: req.body.description.trim(),
+      photoName: req.file
+        ? req.file.originalname
+        : typeof req.body.photoName === "string"
+          ? req.body.photoName.trim()
+          : null,
+      photoPreview: uploadedRelative
+        ? `/uploads/${uploadedRelative}`
+        : typeof req.body.photoPreview === "string"
+          ? req.body.photoPreview
+          : null,
+    });
+
+    if (
+      uploadedRelative &&
+      existing.photo_preview?.startsWith("/uploads/reports/")
+    ) {
+      await removeUpload(existing.photo_preview.replace(/^\/uploads\//, ""));
+    }
+
+    if (isAdmin && req.body.status !== undefined) {
+      const statusErr = validateReportStatus(req.body);
+      if (statusErr) {
+        throw new AppError(statusErr, 400);
+      }
+      updated = await Report.updateStatus(id, {
+        status: req.body.status,
+        latestUpdate:
+          req.body.latestUpdate?.trim() ||
+          `Status updated to ${req.body.status} by ${req.user.name}.`,
+      });
+    }
+
+    res.json(updated);
+  } catch (err) {
+    if (uploadedRelative) {
+      await removeUpload(uploadedRelative);
+    }
+    throw err;
+  }
 }
 
 export async function updateReportStatus(req, res) {
@@ -164,5 +202,8 @@ export async function deleteReport(req, res) {
   }
 
   const deleted = await Report.remove(id);
+  if (deleted?.photo_preview?.startsWith("/uploads/reports/")) {
+    await removeUpload(deleted.photo_preview.replace(/^\/uploads\//, ""));
+  }
   res.json({ message: "Report deleted", report: deleted });
 }

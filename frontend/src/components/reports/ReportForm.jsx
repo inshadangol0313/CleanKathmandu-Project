@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
 import Input from "../ui/Input";
 import { WARDS } from "../../data/scheduleData";
+import { uploadUrl } from "../../utils/urls";
 import { validateReport } from "../../utils/validators";
 
 const WASTE_TYPES = ["Organic", "Recyclable", "Mixed", "Residual"];
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export default function ReportForm({
   initial = null,
@@ -25,11 +27,22 @@ export default function ReportForm({
     missedDate: initial?.missed_date ?? new Date().toISOString().slice(0, 10),
     description: initial?.description ?? "",
     photoName: initial?.photo_name ?? "",
-    photoPreview: initial?.photo_preview ?? "",
+    photoFile: null,
   });
+  const [previewUrl, setPreviewUrl] = useState(
+    initial?.photo_preview ? uploadUrl(initial.photo_preview) : "",
+  );
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl && previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -45,20 +58,24 @@ export default function ReportForm({
   function handlePhoto(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 1024 * 1024) {
-      setServerError("Photo must be smaller than 1 MB.");
+    if (!PHOTO_TYPES.includes(file.type)) {
+      setServerError("Photo must be JPEG, PNG, or WebP.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setServerError("Photo must be 5 MB or smaller.");
       return;
     }
     setServerError("");
-    const reader = new FileReader();
-    reader.onload = () => {
-      setForm((prev) => ({
-        ...prev,
-        photoName: file.name,
-        photoPreview: String(reader.result || ""),
-      }));
-    };
-    reader.readAsDataURL(file);
+    if (previewUrl && previewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setForm((prev) => ({
+      ...prev,
+      photoName: file.name,
+      photoFile: file,
+    }));
+    setPreviewUrl(URL.createObjectURL(file));
   }
 
   async function handleSubmit(e) {
@@ -187,12 +204,12 @@ export default function ReportForm({
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="photo" className="text-xs font-semibold text-slate-700">
-            Photo (optional)
+            Photo (optional &middot; JPEG, PNG, or WebP up to 5 MB)
           </label>
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3">
-            {form.photoPreview ? (
+            {previewUrl ? (
               <img
-                src={form.photoPreview}
+                src={previewUrl}
                 alt="Preview"
                 className="h-14 w-14 rounded-lg border border-slate-200 object-cover"
               />
@@ -209,7 +226,7 @@ export default function ReportForm({
               <input
                 id="photo"
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 onChange={handlePhoto}
                 className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100 cursor-pointer"
               />

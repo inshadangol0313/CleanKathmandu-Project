@@ -26,6 +26,22 @@ export async function protect(req, res, next) {
   next();
 }
 
+export async function optionalProtect(req, res, next) {
+  const token = req.cookies?.[COOKIE_NAME];
+  if (!token) return next();
+  try {
+    const decoded = verifyToken(token);
+    const user = await findById(decoded.id);
+    if (user) {
+      req.user = user;
+      req.userId = user.id;
+    }
+  } catch {
+    // Ignore expired/invalid cookie for public read routes
+  }
+  next();
+}
+
 export function authorize(...roles) {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {

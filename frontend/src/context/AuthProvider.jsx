@@ -37,7 +37,15 @@ export default function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, isAdmin, login, register, logout }}
+      value={{
+        user,
+        loading,
+        isAdmin,
+        login,
+        register,
+        logout,
+        updateUser: setUser,
+      }}
     >
       {children}
     </AuthContext.Provider>

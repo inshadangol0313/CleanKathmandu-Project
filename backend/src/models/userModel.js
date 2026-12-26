@@ -14,13 +14,17 @@ export async function createUsersTable() {
       alert_minutes INTEGER NOT NULL DEFAULT 20,
       language VARCHAR(5) NOT NULL DEFAULT 'en'
         CHECK (language IN ('en', 'ne')),
+      avatar_path TEXT,
       created_at TIMESTAMP NOT NULL DEFAULT NOW()
     )
   `);
+  await pool.query(
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_path TEXT",
+  );
 }
 
 const PUBLIC_COLUMNS =
-  "id, name, email, phone, ward, role, alert_minutes, language, created_at";
+  "id, name, email, phone, ward, role, alert_minutes, language, avatar_path, created_at";
 
 export async function findByEmail(email) {
   const result = await pool.query("SELECT * FROM users WHERE email = $1", [
@@ -70,17 +74,50 @@ export async function updateRole(id, role) {
   return result.rows[0];
 }
 
-export async function updateUserById(id, { name, email, phone, ward, role }) {
+export async function updateUserById(
+  id,
+  { name, email, phone, ward, role, avatarPath },
+) {
   const result = await pool.query(
     `UPDATE users
      SET name = $1,
          email = $2,
          phone = $3,
          ward = $4,
-         role = $5
+         role = $5,
+         avatar_path = COALESCE($6, avatar_path)
+     WHERE id = $7
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [name, email, phone, ward, role, avatarPath ?? null, id],
+  );
+  return result.rows[0];
+}
+
+export async function updateProfileById(
+  id,
+  { name, phone, ward, alertMinutes, language },
+) {
+  const result = await pool.query(
+    `UPDATE users
+     SET name = $1,
+         phone = $2,
+         ward = $3,
+         alert_minutes = $4,
+         language = $5
      WHERE id = $6
      RETURNING ${PUBLIC_COLUMNS}`,
-    [name, email, phone, ward, role, id],
+    [name, phone, ward, alertMinutes, language, id],
+  );
+  return result.rows[0];
+}
+
+export async function setAvatar(id, avatarPath) {
+  const result = await pool.query(
+    `UPDATE users
+     SET avatar_path = $1
+     WHERE id = $2
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [avatarPath, id],
   );
   return result.rows[0];
 }
@@ -109,12 +146,13 @@ export async function createUser({
   ward,
   passwordHash,
   role = "resident",
+  avatarPath = null,
 }) {
   const result = await pool.query(
-    `INSERT INTO users (name, email, phone, ward, password_hash, role)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO users (name, email, phone, ward, password_hash, role, avatar_path)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING ${PUBLIC_COLUMNS}`,
-    [name, email, phone, ward, passwordHash, role],
+    [name, email, phone, ward, passwordHash, role, avatarPath],
   );
   return result.rows[0];
 }

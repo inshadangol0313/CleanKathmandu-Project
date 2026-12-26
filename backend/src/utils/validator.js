@@ -4,6 +4,16 @@ const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const WASTE_TYPES = ["Organic", "Recyclable", "Mixed", "Residual"];
 const REPORT_STATUSES = ["Pending", "Under review", "Resolved"];
 const USER_ROLES = ["resident", "admin"];
+const LANGUAGES = ["en", "ne"];
+const DAYS_OF_WEEK = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
 
 export function parseWard(ward) {
   if (typeof ward === "number" && Number.isInteger(ward) && ward >= 1 && ward <= 6) {
@@ -67,6 +77,30 @@ export function validateLogin(body) {
   return null;
 }
 
+export function validateProfileUpdate(body) {
+  const { name, phone, ward, alertMinutes, language } = body ?? {};
+  if (typeof name !== "string" || name.trim().length < 2) {
+    return "Name must be at least 2 characters";
+  }
+  if (
+    typeof phone !== "string" ||
+    (phone.match(PHONE_DIGITS_REGEX)?.length ?? 0) < 7
+  ) {
+    return "Valid phone number is required";
+  }
+  if (parseWard(ward) === null) {
+    return "Ward must be between 1 and 6";
+  }
+  const alertNum = Number(alertMinutes);
+  if (!Number.isInteger(alertNum) || alertNum < 5 || alertNum > 60) {
+    return "Alert reminder must be between 5 and 60 minutes";
+  }
+  if (!LANGUAGES.includes(language)) {
+    return "Language must be en or ne";
+  }
+  return null;
+}
+
 export function validateReport(body) {
   const { ward, address, wasteType, missedDate, description } = body ?? {};
   if (parseWard(ward) === null) {
@@ -94,6 +128,30 @@ export function validateReportStatus(body) {
   }
   if (latestUpdate !== undefined && typeof latestUpdate !== "string") {
     return "Latest update must be text";
+  }
+  return null;
+}
+
+export function validateSchedule(body) {
+  const { ward, routeName, dayOfWeek, wasteType, pickupTime, truckCode } =
+    body ?? {};
+  if (parseWard(ward) === null) {
+    return "Ward must be between 1 and 6";
+  }
+  if (typeof routeName !== "string" || routeName.trim().length < 3) {
+    return "Route name must be at least 3 characters";
+  }
+  if (!DAYS_OF_WEEK.includes(dayOfWeek)) {
+    return "Select a valid day of the week";
+  }
+  if (!WASTE_TYPES.includes(wasteType)) {
+    return "Waste type must be Organic, Recyclable, Mixed, or Residual";
+  }
+  if (typeof pickupTime !== "string" || pickupTime.trim().length < 3) {
+    return "Pickup time is required";
+  }
+  if (typeof truckCode !== "string" || truckCode.trim().length < 3) {
+    return "Truck code is required";
   }
   return null;
 }
